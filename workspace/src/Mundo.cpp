@@ -12,6 +12,7 @@
 
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/mman.h>
 #define FIFO "/tmp/FIFO_LOGGER"
 
 //////////////////////////////////////////////////////////////////////
@@ -122,6 +123,14 @@ void CMundo::OnTimer(int value)
 	jugador1.Mueve(0.025f);
 	jugador2.Mueve(0.025f);
 	esfera.Mueve(0.025f);
+	pdatos->esfera = esfera;
+	pdatos->raqueta1 = jugador1;
+	if (pdatos->accion == 1)
+		OnKeyboardDown('w', 0, 0);
+	else if (pdatos->accion == -1)
+		OnKeyboardDown('s', 0, 0);
+	else
+		jugador1.velocidad.y = 0;
 	int i;
 	for(i=0;i<paredes.size();i++)
 	{
@@ -206,6 +215,14 @@ void CMundo::Init()
 	jugador2.g=0;
 	jugador2.x1=6;jugador2.y1=-1;
 	jugador2.x2=6;jugador2.y2=1;
+	
+	int fd_mem = open("/tmp/datosBot", O_RDWR|O_CREAT|O_TRUNC, 0666);
+	if (fd_mem < 0)
+		perror("No se puede crear el fichero compartido");
+	ftruncate(fd_mem, sizeof(DatosMemCompartida));
+	pdatos = (DatosMemCompartida*)mmap(NULL, sizeof(DatosMemCompartida), PROT_READ|PROT_WRITE, MAP_SHARED, fd_mem, 0);
+	close(fd_mem);
+	pdatos->accion = 0;
 	
 	fd_fifo = open(FIFO, O_WRONLY);
 	if (fd_fifo < 0)
