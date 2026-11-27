@@ -7,7 +7,7 @@
 
 #include <vector>
 #include "Plano.h"
-#include "DatosMemCompartida.h"
+#include <pthread.h>
 
 #if _MSC_VER > 1000
 #pragma once
@@ -15,6 +15,8 @@
 
 #include "Esfera.h"
 #include "Raqueta.h"
+
+void* hilo_comandos(void* d);
 
 class CMundo  
 {
@@ -38,7 +40,10 @@ public:
 	int puntos1;
 	int puntos2;
 	int fd_fifo;
-	DatosMemCompartida* pdatos;
+	int fd_sc;
+	int fd_cs;
+	pthread_t thid1;
+	void RecibeComandosJugador();
 };
 
 #endif // !defined(AFX_MUNDO_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)

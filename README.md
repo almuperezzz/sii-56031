@@ -34,3 +34,10 @@ Cada programa en una terminal distinta y en este orden:
 - He añadido un programa bot que controla la raqueta del jugador 1 🤖
 - El juego y el bot se comunican con un fichero proyectado en memoria (mmap) 🧠
 - El juego escribe la posición de la pelota y de la raqueta, y el bot decide la acción: subir ⬆️, bajar ⬇️ o nada ⏸️
+
+## ✅ Práctica 4
+- He separado el juego en dos programas: servidor 🖥️ y cliente 🎮
+- Se comunican con dos FIFOs: el servidor envía las posiciones y el cliente envía las teclas
+- El servidor recibe las teclas en un hilo aparte (pthread) para que el juego no se bloquee 🧵
+- El logger habla con el servidor y el bot con el cliente 🤖
+- Para jugar: ./logger, ./servidor, ./cliente y ./bot (en ese orden)

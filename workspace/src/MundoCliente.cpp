@@ -2,7 +2,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 #include <fstream>
-#include "Mundo.h"
+#include "MundoCliente.h"
 #include "glut.h"
 
 #include <stdlib.h>
@@ -12,8 +12,10 @@
 
 #include <fcntl.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #include <sys/mman.h>
-#define FIFO "/tmp/FIFO_LOGGER"
+#define FIFO_SC "/tmp/FIFO_SC"
+#define FIFO_CS "/tmp/FIFO_CS"
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
@@ -26,7 +28,9 @@ CMundo::CMundo()
 
 CMundo::~CMundo()
 {
-  close(fd_fifo);
+  close(fd_sc);
+  close(fd_cs);
+  unlink(FIFO_CS);
 }
 
 void CMundo::InitGL()
@@ -118,71 +122,28 @@ void CMundo::OnDraw()
 	glutSwapBuffers();
 }
 
+
 void CMundo::OnTimer(int value)
-{	
-	jugador1.Mueve(0.025f);
-	jugador2.Mueve(0.025f);
-	esfera.Mueve(0.025f);
+{
+char datos[200];
+	if (read(fd_sc, datos, sizeof(datos)) <= 0)
+		exit(0);
+	sscanf(datos, "%f %f %f %f %f %f %f %f %f %f %d %d", &esfera.centro.x, &esfera.centro.y, &jugador1.x1, &jugador1.y1, &jugador1.x2, &jugador1.y2, &jugador2.x1, &jugador2.y1, &jugador2.x2, &jugador2.y2, &puntos1, &puntos2);
+	printf("%s\n", datos);
+
 	pdatos->esfera = esfera;
 	pdatos->raqueta1 = jugador1;
 	if (pdatos->accion == 1)
 		OnKeyboardDown('w', 0, 0);
 	else if (pdatos->accion == -1)
 		OnKeyboardDown('s', 0, 0);
-	else
-		jugador1.velocidad.y = 0;
-	int i;
-	for(i=0;i<paredes.size();i++)
-	{
-		paredes[i].Rebota(esfera);
-		paredes[i].Rebota(jugador1);
-		paredes[i].Rebota(jugador2);
-	}
-
-	jugador1.Rebota(esfera);
-	jugador2.Rebota(esfera);
-	if(fondo_izq.Rebota(esfera))
-	{
-		esfera.centro.x=0;
-		esfera.centro.y=rand()/(float)RAND_MAX;
-		esfera.velocidad.x=2+2*rand()/(float)RAND_MAX;
-		esfera.velocidad.y=2+2*rand()/(float)RAND_MAX;
-		puntos2++;
-		
-		char cad[100];
-		sprintf(cad, "Jugador 2 marca 1 punto y lleva un total de %d puntos.\n", puntos2);
-		write(fd_fifo ,cad, strlen(cad));
-	}
-
-	if(fondo_dcho.Rebota(esfera))
-	{
-		esfera.centro.x=0;
-		esfera.centro.y=rand()/(float)RAND_MAX;
-		esfera.velocidad.x=-2-2*rand()/(float)RAND_MAX;
-		esfera.velocidad.y=-2-2*rand()/(float)RAND_MAX;
-		puntos1++;
-		
-		char cad[100];
-		sprintf(cad, "Jugador 1 marca 1 punto y lleva un total de %d puntos. \n", puntos1);
-		write(fd_fifo ,cad, strlen(cad));
-		
-	}
-  if (puntos1 >= 3 || puntos2 >=3)
-  exit(0);
 }
 
 void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 {
-	switch(key)
-	{
-//	case 'a':jugador1.velocidad.x=-1;break;
-//	case 'd':jugador1.velocidad.x=1;break;
-	case 's':jugador1.velocidad.y=-4;break;
-	case 'w':jugador1.velocidad.y=4;break;
-	case 'l':jugador2.velocidad.y=-4;break;
-	case 'o':jugador2.velocidad.y=4;break;
-
-	}
+	char cad[100];
+	sprintf(cad, "%c", key);
+	write(fd_cs, cad, sizeof(cad));
 }
 
 void CMundo::Init()
@@ -224,7 +185,13 @@ void CMundo::Init()
 	close(fd_mem);
 	pdatos->accion = 0;
 	
-	fd_fifo = open(FIFO, O_WRONLY);
-	if (fd_fifo < 0)
-	    perror("No se puede abrir el FIFO");
+	fd_sc = open(FIFO_SC, O_RDONLY);
+	if (fd_sc < 0)
+	    perror("No se puede abrir FIFO_SC");
+
+	unlink(FIFO_CS);
+	mkfifo(FIFO_CS, 0666);
+	fd_cs = open(FIFO_CS, O_WRONLY);
+	if (fd_cs < 0)
+	    perror("No se puede abrir FIFO_CS");
 }
