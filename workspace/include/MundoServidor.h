@@ -15,6 +15,7 @@
 
 #include "Esfera.h"
 #include "Raqueta.h"
+#include "Socket.h"
 
 void* hilo_comandos(void* d);
 
@@ -40,7 +41,10 @@ public:
 	int puntos1;
 	int puntos2;
 	int fd_fifo;
-	int fd_sc;
+	
+	Socket s_conexion;
+	Socket s_comunicacion;
+	
 	int fd_cs;
 	pthread_t thid1;
 	void RecibeComandosJugador();

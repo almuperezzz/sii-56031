@@ -30,9 +30,8 @@ CMundo::CMundo()
 CMundo::~CMundo()
 {
   close(fd_fifo);
-  close(fd_sc);
-  unlink(FIFO_SC);
-  close(fd_cs);
+  s_comunicacion.Close();
+  s_conexion.Close();
 }
 
 void CMundo::InitGL()
@@ -168,7 +167,7 @@ void CMundo::OnTimer(int value)
 	}
 	char datos[200];
 	sprintf(datos, "%f %f %f %f %f %f %f %f %f %f %d %d", esfera.centro.x, esfera.centro.y, jugador1.x1, jugador1.y1, jugador1.x2, jugador1.y2, jugador2.x1, jugador2.y1, jugador2.x2, jugador2.y2, puntos1, puntos2);
-	write(fd_sc, datos, sizeof(datos));
+	s_comunicacion.Send(datos, sizeof(datos));
   if (puntos1 >= 3 || puntos2 >=3)
   exit(0);
 }
@@ -222,11 +221,14 @@ void CMundo::Init()
 	fd_fifo = open(FIFO, O_WRONLY);
 	if (fd_fifo < 0)
 	    perror("No se puede abrir el FIFO");
-	    unlink(FIFO_SC);
-	mkfifo(FIFO_SC, 0666);
-	fd_sc = open(FIFO_SC, O_WRONLY);
-	if (fd_sc < 0)
-	    perror("No se puede abrir FIFO_SC");
+	    
+	    char ip[] = "127.0.0.1";
+	if (s_conexion.InitServer(ip, 4200) < 0)
+		printf("Error al iniciar el servidor\n");
+	s_comunicacion = s_conexion.Accept();
+	char nombre[100];
+	s_comunicacion.Receive(nombre, sizeof(nombre));
+	printf("Se ha conectado el jugador: %s\n", nombre);
 
 	pthread_create(&thid1, NULL, hilo_comandos, this);
 }
@@ -239,14 +241,11 @@ void* hilo_comandos(void* d)
 
 void CMundo::RecibeComandosJugador()
 {
-	// esperar a que el cliente cree la tuberia
-	while ((fd_cs = open(FIFO_CS, O_RDONLY)) < 0)
-		usleep(100000);
 
 	while (1) {
 		usleep(10);
 		char cad[100];
-		if (read(fd_cs, cad, sizeof(cad)) <= 0)
+		if (s_comunicacion.Receive(cad, sizeof(cad)) <=0)
 			break;
 		unsigned char key;
 		sscanf(cad, "%c", &key);

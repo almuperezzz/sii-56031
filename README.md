@@ -41,3 +41,9 @@ Cada programa en una terminal distinta y en este orden:
 - El servidor recibe las teclas en un hilo aparte (pthread) para que el juego no se bloquee 🧵
 - El logger habla con el servidor y el bot con el cliente 🤖
 - Para jugar: ./logger, ./servidor, ./cliente y ./bot (en ese orden)
+
+## ✅ Práctica 5
+- He cambiado las FIFOs entre cliente y servidor por sockets 🌐
+- El servidor escucha en 127.0.0.1:4200 y el cliente se conecta y envía su nombre 👋
+- Las coordenadas y las teclas van por la misma conexión (Send y Receive)
+- El logger y el bot siguen funcionando igual 📝🤖

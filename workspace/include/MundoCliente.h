@@ -8,6 +8,7 @@
 #include <vector>
 #include "Plano.h"
 #include "DatosMemCompartida.h"
+#include "Socket.h"
 
 #if _MSC_VER > 1000
 #pragma once
@@ -37,8 +38,8 @@ public:
 
 	int puntos1;
 	int puntos2;
-	int fd_sc;
-	int fd_cs;
+	
+	Socket s_comunicacion;
 	
 	DatosMemCompartida* pdatos;
 };

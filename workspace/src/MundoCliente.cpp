@@ -28,9 +28,7 @@ CMundo::CMundo()
 
 CMundo::~CMundo()
 {
-  close(fd_sc);
-  close(fd_cs);
-  unlink(FIFO_CS);
+s_comunicacion.Close();
 }
 
 void CMundo::InitGL()
@@ -126,7 +124,7 @@ void CMundo::OnDraw()
 void CMundo::OnTimer(int value)
 {
 char datos[200];
-	if (read(fd_sc, datos, sizeof(datos)) <= 0)
+	if (s_comunicacion.Receive(datos, sizeof(datos)) <= 0)
 		exit(0);
 	sscanf(datos, "%f %f %f %f %f %f %f %f %f %f %d %d", &esfera.centro.x, &esfera.centro.y, &jugador1.x1, &jugador1.y1, &jugador1.x2, &jugador1.y2, &jugador2.x1, &jugador2.y1, &jugador2.x2, &jugador2.y2, &puntos1, &puntos2);
 	printf("%s\n", datos);
@@ -143,7 +141,7 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 {
 	char cad[100];
 	sprintf(cad, "%c", key);
-	write(fd_cs, cad, sizeof(cad));
+	s_comunicacion.Send(cad, sizeof(cad));
 }
 
 void CMundo::Init()
@@ -185,13 +183,13 @@ void CMundo::Init()
 	close(fd_mem);
 	pdatos->accion = 0;
 	
-	fd_sc = open(FIFO_SC, O_RDONLY);
-	if (fd_sc < 0)
-	    perror("No se puede abrir FIFO_SC");
+	char nombre[100];
+	printf("Introduce tu nombre: ");
+	fflush(stdout);
+	scanf("%99s", nombre);
 
-	unlink(FIFO_CS);
-	mkfifo(FIFO_CS, 0666);
-	fd_cs = open(FIFO_CS, O_WRONLY);
-	if (fd_cs < 0)
-	    perror("No se puede abrir FIFO_CS");
+	char ip[] = "127.0.0.1";
+	if (s_comunicacion.Connect(ip, 4200) < 0)
+		exit(1);
+	s_comunicacion.Send(nombre, sizeof(nombre));
 }
